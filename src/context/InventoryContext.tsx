@@ -99,6 +99,7 @@ interface InventoryContextValue {
   getCategoryName: (id: string) => string
   getSupplierName: (id: string) => string
   getWarehouseName: (id: string) => string
+  findProductByBarcode: (code: string) => Product | undefined
   // Product ops
   addProduct: (input: ProductInput) => Promise<void>
   updateProduct: (id: string, input: Partial<ProductInput>) => Promise<void>
@@ -183,6 +184,10 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         supabase.from('store_settings').select('*').eq('id', 1).maybeSingle(),
       ])
 
+      if (prodRes.error) {
+        pushToast(`Could not load products: ${prodRes.error.message}`, 'error')
+      }
+
       const mappedOrders: Order[] = (ordRes.data ?? []).map((o: Record<string, unknown>) => ({
         id: o.id as string,
         order_number: o.order_number as string,
@@ -254,25 +259,32 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         categories: (catRes.data as Category[]) ?? [],
         suppliers: (supRes.data as Supplier[]) ?? [],
         warehouses: (whRes.data as Warehouse[]) ?? [],
-        products: (prodRes.data ?? []).map((p: Record<string, unknown>) => ({
-          id: p.id as string,
-          sku: p.sku as string,
-          name: p.name as string,
-          category_id: (p.category_id as string) || '',
-          supplier_id: (p.supplier_id as string) || '',
-          warehouse_id: (p.warehouse_id as string) || '',
-          description: (p.description as string) || '',
-          image_url: (p.image_url as string) || '',
-          qty_bought: Number(p.qty_bought),
-          current_stock: Number(p.current_stock),
-          wholesale_price: Number(p.wholesale_price),
-          unit_price: Number(p.unit_price),
-          reorder_level: Number(p.reorder_level),
-          channel: p.channel as Product['channel'],
-          status: p.status as Product['status'],
-          created_at: p.created_at as string,
-          updated_at: p.updated_at as string,
-        })),
+        products: (prodRes.data ?? []).map((p: Record<string, unknown>) => {
+          const singleUrl = (p.image_url as string) || ''
+          const rawUrls = Array.isArray(p.image_urls) ? (p.image_urls as string[]).filter(Boolean) : []
+          const imageUrls = rawUrls.length ? rawUrls : singleUrl ? [singleUrl] : []
+          return {
+            id: p.id as string,
+            sku: String(p.sku ?? ''),
+            barcode: p.barcode === null || p.barcode === undefined ? '' : String(p.barcode).trim(),
+            name: String(p.name ?? ''),
+            category_id: (p.category_id as string) || '',
+            supplier_id: (p.supplier_id as string) || '',
+            warehouse_id: (p.warehouse_id as string) || '',
+            description: (p.description as string) || '',
+            image_url: imageUrls[0] || singleUrl,
+            image_urls: imageUrls,
+            qty_bought: Number(p.qty_bought),
+            current_stock: Number(p.current_stock),
+            wholesale_price: Number(p.wholesale_price),
+            unit_price: Number(p.unit_price),
+            reorder_level: Number(p.reorder_level),
+            channel: p.channel as Product['channel'],
+            status: p.status as Product['status'],
+            created_at: p.created_at as string,
+            updated_at: p.updated_at as string,
+          }
+        }),
         orders: mappedOrders,
         shipments: mappedShipments,
         movements: mappedMovements,
@@ -303,22 +315,39 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     (id: string) => state.warehouses.find((w) => w.id === id)?.name || 'Main Store',
     [state.warehouses]
   )
+  const findProductByBarcode = useCallback(
+    (code: string) => {
+      const normalized = code.trim().toLowerCase()
+      if (!normalized) return undefined
+      return state.products.find(
+        (p) =>
+          (p.barcode && String(p.barcode).trim().toLowerCase() === normalized) ||
+          String(p.sku).trim().toLowerCase() === normalized
+      )
+    },
+    [state.products]
+  )
 
   const addProduct = async (input: ProductInput) => {
     const actor = user?.full_name || 'Admin'
     const now = new Date().toISOString()
+
+    const normalizedUrls = (input.image_urls?.length ? input.image_urls : input.image_url ? [input.image_url] : []).filter(Boolean)
+    const primaryUrl = normalizedUrls[0] || ''
 
     if (!isDemoMode && supabase) {
       const { data, error } = await supabase
         .from('products')
         .insert({
           sku: input.sku,
+          barcode: input.barcode.trim() || null,
           name: input.name,
           category_id: input.category_id || null,
           supplier_id: input.supplier_id || null,
           warehouse_id: input.warehouse_id || null,
           description: input.description,
-          image_url: input.image_url || null,
+          image_url: primaryUrl || null,
+          image_urls: normalizedUrls,
           qty_bought: input.qty_bought,
           current_stock: input.current_stock,
           wholesale_price: input.wholesale_price,
@@ -400,10 +429,14 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     const now = new Date().toISOString()
 
     if (!isDemoMode && supabase) {
+      const urls = input.image_urls !== undefined ? input.image_urls.filter(Boolean) : undefined
       const { error } = await supabase
         .from('products')
         .update({
           ...input,
+          barcode: input.barcode !== undefined ? input.barcode.trim() || null : undefined,
+          image_urls: urls,
+          image_url: urls !== undefined ? urls[0] || null : input.image_url,
           category_id: input.category_id === '' ? null : input.category_id,
           supplier_id: input.supplier_id === '' ? null : input.supplier_id,
           warehouse_id: input.warehouse_id === '' ? null : input.warehouse_id,
@@ -1034,6 +1067,7 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         getCategoryName,
         getSupplierName,
         getWarehouseName,
+        findProductByBarcode,
         addProduct,
         updateProduct,
         deleteProducts,

@@ -1,21 +1,26 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
-import { DEMO_USER } from '../data/mockData'
-import type { UserProfile } from '../types/inventory'
+import { DEMO_STAFF_USER, DEMO_USER } from '../data/mockData'
+import type { UserProfile, UserRole } from '../types/inventory'
 
 interface AuthContextValue {
   user: UserProfile | null
+  isAdmin: boolean
   loading: boolean
   isDemoMode: boolean
   signIn: (email: string, password: string) => Promise<{ error?: string }>
   signUp: (email: string, password: string, fullName: string) => Promise<{ error?: string; message?: string }>
   resetPassword: (email: string) => Promise<{ error?: string; message?: string }>
-  demoSignIn: () => void
+  demoSignIn: (role?: UserRole) => void
   signOut: () => Promise<void>
 }
 
 const DEMO_AUTH_KEY = 'nur_inventory_demo_auth'
 const AuthContext = createContext<AuthContextValue | null>(null)
+
+function normalizeRole(raw: unknown): UserRole {
+  return raw === 'admin' ? 'admin' : 'staff'
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null)
@@ -31,7 +36,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .maybeSingle()
 
     if (data) {
-      return data as UserProfile
+      return {
+        id: data.id as string,
+        full_name: (data.full_name as string) || fallbackEmail.split('@')[0] || 'Store User',
+        email: (data.email as string) || fallbackEmail,
+        role: normalizeRole(data.role),
+        avatar_url: (data.avatar_url as string | undefined) || undefined,
+      } as UserProfile
     }
     return {
       id: userId,
@@ -44,8 +55,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isDemoMode) {
       const saved = localStorage.getItem(DEMO_AUTH_KEY)
-      if (saved === 'signed_in') {
+      if (saved === 'admin' || saved === 'signed_in') {
         setUser(DEMO_USER)
+      } else if (saved === 'staff') {
+        setUser(DEMO_STAFF_USER)
       }
       setLoading(false)
       return
@@ -83,12 +96,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!email.trim() || !password.trim()) {
         return { error: 'Please enter both email and password.' }
       }
-      localStorage.setItem(DEMO_AUTH_KEY, 'signed_in')
-      setUser({
-        ...DEMO_USER,
-        email: email.trim(),
-        full_name: email.includes('admin') ? DEMO_USER.full_name : email.split('@')[0].replace(/[._]/g, ' '),
-      })
+      const isStaffEmail = email.toLowerCase().includes('staff')
+      localStorage.setItem(DEMO_AUTH_KEY, isStaffEmail ? 'staff' : 'admin')
+      setUser(isStaffEmail ? DEMO_STAFF_USER : DEMO_USER)
       return {}
     }
 
@@ -99,7 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp = async (email: string, password: string, fullName: string) => {
     if (isDemoMode) {
-      localStorage.setItem(DEMO_AUTH_KEY, 'signed_in')
+      localStorage.setItem(DEMO_AUTH_KEY, 'admin')
       setUser({ ...DEMO_USER, email: email.trim(), full_name: fullName.trim() || DEMO_USER.full_name })
       return { message: 'Demo account signed in.' }
     }
@@ -124,9 +134,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { message: 'Password reset link sent. Please check your inbox.' }
   }
 
-  const demoSignIn = () => {
-    localStorage.setItem(DEMO_AUTH_KEY, 'signed_in')
-    setUser(DEMO_USER)
+  const demoSignIn = (role: UserRole = 'admin') => {
+    localStorage.setItem(DEMO_AUTH_KEY, role)
+    setUser(role === 'staff' ? DEMO_STAFF_USER : DEMO_USER)
   }
 
   const signOut = async () => {
@@ -141,7 +151,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, isDemoMode, signIn, signUp, resetPassword, demoSignIn, signOut }}
+      value={{
+        user,
+        isAdmin: user?.role === 'admin',
+        loading,
+        isDemoMode,
+        signIn,
+        signUp,
+        resetPassword,
+        demoSignIn,
+        signOut,
+      }}
     >
       {children}
     </AuthContext.Provider>
