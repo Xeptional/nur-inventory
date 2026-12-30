@@ -18,9 +18,16 @@
     font-family: var(--font-sans);
     background-color: #11191d;
     color: #e6eef1;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  /* Custom sleek scrollbars for dark theme */
+  html.light,
+  html.light body {
+    background-color: #f4f6f8;
+    color: #0f172a;
+  }
+
+  /* Custom sleek scrollbars */
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -35,6 +42,108 @@
   ::-webkit-scrollbar-thumb:hover {
     background: #3d5a66;
   }
+
+  html.light ::-webkit-scrollbar-track {
+    background: #e9eef2;
+  }
+  html.light ::-webkit-scrollbar-thumb {
+    background: #b8c5cf;
+  }
+  html.light ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+}
+
+/* ============================================================================
+   Light Mode Surface, Border & Typography Adaptation
+   ============================================================================ */
+html.light .bg-\[\#11191d\] { background-color: #f4f6f8 !important; }
+html.light .bg-\[\#131c20\],
+html.light .bg-\[\#131d21\] { background-color: #f8fafc !important; }
+html.light .bg-\[\#162227\]\/80 { background-color: rgba(255, 255, 255, 0.92) !important; }
+html.light .bg-\[\#182328\],
+html.light .bg-\[\#182328\]\/95 { background-color: #ffffff !important; }
+html.light .bg-\[\#1a272c\],
+html.light .bg-\[\#1a272c\]\/95 { background-color: rgba(255, 255, 255, 0.96) !important; }
+html.light .bg-\[\#1c2b31\]\/70 { background-color: #f1f5f9 !important; }
+html.light .bg-\[\#1d2a30\] { background-color: #f1f5f9 !important; }
+html.light .bg-\[\#1f2e34\] { background-color: #ffffff !important; }
+html.light .bg-\[\#203036\],
+html.light .bg-\[\#213137\],
+html.light .bg-\[\#223238\] { background-color: #eef2f6 !important; }
+html.light .bg-\[\#24353c\],
+html.light .bg-\[\#263a42\],
+html.light .bg-\[\#2a3f47\] { background-color: #e2e8f0 !important; }
+html.light .bg-\[\#2c4048\]\/80,
+html.light .bg-\[\#344952\]\/85 { background-color: #edf2f6 !important; }
+
+/* Active sidebar link gradient in light mode */
+html.light .from-\[\#2c434b\] {
+  --tw-gradient-from: #e6f9ef !important;
+  --tw-gradient-to: #d8f4e6 !important;
+  color: #065f46 !important;
+}
+
+/* Borders */
+html.light .border-\[\#223238\],
+html.light .border-\[\#23343b\],
+html.light .border-\[\#24343b\],
+html.light .border-\[\#25363d\],
+html.light .border-\[\#27383f\],
+html.light .border-\[\#2a3c43\],
+html.light .border-\[\#2a3e46\],
+html.light .border-\[\#2b3f47\],
+html.light .border-\[\#2c4048\],
+html.light .border-\[\#2d424a\],
+html.light .border-\[\#2f454e\],
+html.light .border-\[\#344b54\],
+html.light .border-\[\#344c56\] { border-color: #d8e1e8 !important; }
+
+html.light .divide-\[\#223238\] > :not(:first-child),
+html.light .divide-\[\#23343b\] > :not(:first-child) { border-color: #e5ebf0 !important; }
+
+/* Hover surfaces */
+html.light .hover\:bg-\[\#1e2d33\]:hover,
+html.light .hover\:bg-\[\#1f2e34\]\/70:hover,
+html.light .hover\:bg-\[\#203036\]:hover,
+html.light .hover\:bg-\[\#223238\]:hover,
+html.light .hover\:bg-\[\#24353c\]:hover,
+html.light .hover\:bg-\[\#26383f\]:hover,
+html.light .hover\:bg-\[\#263840\]:hover,
+html.light .hover\:bg-\[\#2a3d45\]:hover { background-color: #f1f5f9 !important; }
+
+/* Text contrast in light mode */
+html.light .text-white { color: #0f172a !important; }
+html.light .text-slate-100 { color: #0f172a !important; }
+html.light .text-slate-200 { color: #1e293b !important; }
+html.light .text-slate-300,
+html.light .text-slate-300\/80 { color: #334155 !important; }
+html.light .text-slate-400 { color: #475569 !important; }
+html.light .text-slate-500 { color: #64748b !important; }
+
+html.light .text-emerald-200,
+html.light .text-emerald-300,
+html.light .text-emerald-400 { color: #047857 !important; }
+html.light .text-amber-200,
+html.light .text-amber-300,
+html.light .text-amber-400 { color: #b45309 !important; }
+html.light .text-rose-200,
+html.light .text-rose-300,
+html.light .text-rose-400 { color: #be123c !important; }
+html.light .text-sky-200,
+html.light .text-sky-300,
+html.light .text-sky-400 { color: #0369a1 !important; }
+html.light .text-violet-300 { color: #6d28d9 !important; }
+
+/* Keep emerald primary buttons crisp dark text on bright emerald */
+html.light .bg-\[\#00c86b\] { color: #062114 !important; }
+html.light .placeholder-slate-400::placeholder,
+html.light .placeholder-slate-500::placeholder { color: #94a3b8 !important; }
+
+html.light input,
+html.light select,
+html.light textarea {
+  color: #0f172a;
 }
 
 .tabular-nums {
@@ -42,18 +151,7 @@
 }
 
 @media print {
-  body {
-    background: #ffffff !important;
-    color: #0f172a !important;
-  }
   .no-print {
     display: none !important;
-  }
-  .print-area {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
   }
 }
