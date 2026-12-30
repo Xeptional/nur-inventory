@@ -33,6 +33,14 @@ export const DEMO_USER: UserProfile = {
   avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=120&q=80',
 }
 
+export const DEMO_STAFF_USER: UserProfile = {
+  id: 'demo-staff-01',
+  full_name: 'Tobi Adewale',
+  email: 'staff@nurinventory.ng',
+  role: 'staff',
+  avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
+}
+
 export const INITIAL_SETTINGS: StoreSettings = {
   store_name: 'NurInventory Store',
   store_email: 'hello@nurinventory.ng',
@@ -124,7 +132,27 @@ export const INITIAL_WAREHOUSES: Warehouse[] = [
   },
 ]
 
-export const INITIAL_PRODUCTS: Product[] = [
+const EXTRA_GALLERY: Record<string, string[]> = {
+  'prod-01': [
+    'https://images.unsplash.com/photo-1521223890158-f9f7c3d5d504?auto=format&fit=crop&w=400&q=80',
+    'https://images.unsplash.com/photo-1548883354-94bcfe321cbb?auto=format&fit=crop&w=400&q=80',
+  ],
+  'prod-02': [
+    'https://images.unsplash.com/photo-1608256246200-53e635b5b65f?auto=format&fit=crop&w=400&q=80',
+  ],
+  'prod-04': [
+    'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=400&q=80',
+    'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=400&q=80',
+  ],
+  'prod-05': [
+    'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=400&q=80',
+  ],
+  'prod-06': [
+    'https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=400&q=80',
+  ],
+}
+
+const RAW_PRODUCTS: Omit<Product, 'barcode' | 'image_urls'>[] = [
   {
     id: 'prod-01',
     sku: 'NUR-1001',
@@ -506,6 +534,12 @@ export const INITIAL_PRODUCTS: Product[] = [
     updated_at: daysAgo(1, 10, 0),
   },
 ]
+
+export const INITIAL_PRODUCTS: Product[] = RAW_PRODUCTS.map((p, idx) => ({
+  ...p,
+  barcode: `615100000${String(1001 + idx).padStart(4, '0')}`,
+  image_urls: [p.image_url, ...(EXTRA_GALLERY[p.id] ?? [])].filter(Boolean),
+}))
 
 const makeOrder = (
   id: string,

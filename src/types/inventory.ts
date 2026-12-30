@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'manager' | 'staff'
+export type UserRole = 'admin' | 'staff'
 export type SalesChannel = 'onsite' | 'online' | 'both'
 export type OrderChannel = 'onsite' | 'online'
 export type ProductStatus = 'active' | 'draft' | 'archived'
@@ -73,12 +73,14 @@ export interface Warehouse {
 export interface Product {
   id: string
   sku: string
+  barcode: string
   name: string
   category_id: string
   supplier_id: string
   warehouse_id: string
   description: string
   image_url: string
+  image_urls: string[]
   qty_bought: number
   current_stock: number
   wholesale_price: number
@@ -181,12 +183,14 @@ export interface NotificationItem {
 
 export interface ProductInput {
   sku: string
+  barcode: string
   name: string
   category_id: string
   supplier_id: string
   warehouse_id: string
   description: string
   image_url: string
+  image_urls: string[]
   qty_bought: number
   current_stock: number
   wholesale_price: number
