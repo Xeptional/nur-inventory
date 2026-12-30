@@ -11,7 +11,7 @@ grant usage on schema app_private to authenticated;
 
 -- 2. Enums
 do $$ begin
-  create type public.user_role as enum ('admin', 'manager', 'staff');
+  create type public.user_role as enum ('admin', 'staff');
 exception when duplicate_object then null; end $$;
 
 do $$ begin
@@ -115,12 +115,14 @@ create table if not exists public.warehouses (
 create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
   sku text not null unique,
+  barcode text,
   name text not null,
   category_id uuid references public.categories(id) on delete set null,
   supplier_id uuid references public.suppliers(id) on delete set null,
   warehouse_id uuid references public.warehouses(id) on delete set null,
   description text not null default '',
   image_url text,
+  image_urls text[] not null default '{}',
   qty_bought int not null default 0 check (qty_bought >= 0),
   current_stock int not null default 0 check (current_stock >= 0),
   wholesale_price numeric(14,2) not null default 0 check (wholesale_price >= 0),
@@ -232,6 +234,8 @@ create table if not exists public.notifications (
 );
 
 -- 4. Indexes
+create unique index if not exists idx_products_barcode_unique on public.products(barcode) where barcode is not null and btrim(barcode) <> '';
+create index if not exists idx_products_barcode on public.products(barcode);
 create index if not exists idx_products_category on public.products(category_id);
 create index if not exists idx_products_supplier on public.products(supplier_id);
 create index if not exists idx_products_warehouse on public.products(warehouse_id);
