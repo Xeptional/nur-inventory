@@ -11,11 +11,13 @@ import {
   Legend,
 } from 'recharts'
 import { useInventory } from '../context/InventoryContext'
+import { useTheme } from '../context/ThemeContext'
 import { formatCompactNGN, formatNGN, exportToCSV, getStockLevel, formatDateTimeSplit } from '../lib/format'
 import { StockStatusBadge } from '../components/StatusBadge'
 
 export function ReportsPage() {
   const { products, orders, shipments, movements, categories, getCategoryName, getSupplierName } = useInventory()
+  const { theme } = useTheme()
   const [rangeDays, setRangeDays] = useState<'30' | '90' | 'all'>('all')
   const [activeReport, setActiveReport] = useState<'sales' | 'inventory' | 'reorder' | 'movements'>('sales')
 
@@ -223,11 +225,15 @@ export function ReportsPage() {
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={categoryBreakdown}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#24353c" vertical={false} />
-                <XAxis dataKey="name" stroke="#7c939d" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#7c939d" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCompactNGN(Number(v))} />
+                <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#24353c' : '#e2e8f0'} vertical={false} />
+                <XAxis dataKey="name" stroke={theme === 'dark' ? '#7c939d' : '#64748b'} fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke={theme === 'dark' ? '#7c939d' : '#64748b'} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCompactNGN(Number(v))} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#131d21', borderColor: '#2b3f47', borderRadius: '10px', fontSize: '12px' }}
+                  contentStyle={
+                    theme === 'dark'
+                      ? { backgroundColor: '#131d21', borderColor: '#2b3f47', borderRadius: '10px', fontSize: '12px', color: '#e2e8f0' }
+                      : { backgroundColor: '#ffffff', borderColor: '#cbd5e1', borderRadius: '10px', fontSize: '12px', color: '#0f172a' }
+                  }
                   formatter={(v: number) => [formatNGN(v), '']}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
