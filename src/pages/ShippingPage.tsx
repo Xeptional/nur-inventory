@@ -2,12 +2,13 @@ import React, { useMemo, useState } from 'react'
 import { Truck, PackageCheck, Clock, RotateCcw, Pencil, Printer } from 'lucide-react'
 import { useInventory } from '../context/InventoryContext'
 import { formatNGN, formatShortDate } from '../lib/format'
+import { printShipmentSlip } from '../lib/print'
 import { ShipmentStatusBadge } from '../components/StatusBadge'
 import { Modal } from '../components/Modal'
 import type { Shipment, ShipmentStatus } from '../types/inventory'
 
 export function ShippingPage() {
-  const { shipments, globalSearch, updateShipment } = useInventory()
+  const { shipments, orders, settings, globalSearch, updateShipment } = useInventory()
   const [statusFilter, setStatusFilter] = useState<'all' | ShipmentStatus>('all')
   const [editing, setEditing] = useState<Shipment | null>(null)
   const [slip, setSlip] = useState<Shipment | null>(null)
@@ -303,43 +304,66 @@ export function ShippingPage() {
         </form>
       </Modal>
 
-      {/* Printable Packing Slip */}
+      {/* Packing Slip Modal */}
       <Modal
         open={Boolean(slip)}
         onClose={() => setSlip(null)}
         title={`Packing Slip — ${slip?.shipment_code || ''}`}
-        maxWidthClass="max-w-md"
+        maxWidthClass="max-w-lg"
       >
-        {slip && (
-          <div className="space-y-4 print-area text-xs">
-            <div className="rounded-xl border border-[#2b3f47] bg-[#131c20] p-4 space-y-2">
-              <div className="flex justify-between"><span className="text-slate-400">Order #</span><span className="font-mono font-semibold text-white">{slip.order_number}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Recipient</span><span className="font-semibold text-white">{slip.customer_name}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Phone</span><span className="text-slate-200">{slip.customer_phone || '—'}</span></div>
-              <div className="border-t border-[#223238] pt-2">
-                <p className="text-slate-400">Delivery Address</p>
-                <p className="mt-0.5 text-slate-100">{slip.address}, {slip.city}, {slip.state}</p>
+        {slip && (() => {
+          const linkedOrder = orders.find((o) => o.id === slip.order_id || o.order_number === slip.order_number)
+          return (
+            <div className="space-y-4 text-xs">
+              <div className="rounded-xl border border-[#2b3f47] bg-[#131c20] p-4 space-y-2">
+                <div className="flex justify-between"><span className="text-slate-400">Order #</span><span className="font-mono font-semibold text-white">{slip.order_number}</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">Recipient</span><span className="font-semibold text-white">{slip.customer_name}</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">Phone</span><span className="text-slate-200">{slip.customer_phone || '—'}</span></div>
+                <div className="border-t border-[#223238] pt-2">
+                  <p className="text-slate-400">Delivery Address</p>
+                  <p className="mt-0.5 text-slate-100">{slip.address}, {slip.city}, {slip.state}</p>
+                </div>
+                <div className="border-t border-[#223238] pt-2 flex justify-between">
+                  <span className="text-slate-400">Carrier</span>
+                  <span className="text-emerald-300 font-medium">{slip.carrier}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Tracking #</span>
+                  <span className="font-mono text-white">{slip.tracking_number || 'Pending'}</span>
+                </div>
               </div>
-              <div className="border-t border-[#223238] pt-2 flex justify-between">
-                <span className="text-slate-400">Carrier</span>
-                <span className="text-emerald-300 font-medium">{slip.carrier}</span>
+
+              <div className="rounded-xl border border-[#2b3f47] bg-[#131c20] divide-y divide-[#223238]">
+                <div className="px-4 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  Package Contents
+                </div>
+                {linkedOrder?.items.length ? (
+                  linkedOrder.items.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between px-4 py-2">
+                      <div>
+                        <p className="font-medium text-white">{item.product_name}</p>
+                        <p className="text-[11px] text-slate-400">{item.product_sku}</p>
+                      </div>
+                      <span className="font-bold tabular-nums text-emerald-300">×{item.quantity}</span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="px-4 py-3 text-slate-400">No linked order items found.</p>
+                )}
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Tracking #</span>
-                <span className="font-mono text-white">{slip.tracking_number || 'Pending'}</span>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => printShipmentSlip(slip, linkedOrder, settings)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#00c86b] px-4 py-2 text-xs font-semibold text-[#062114] hover:bg-[#00b05e]"
+                >
+                  <Printer className="h-3.5 w-3.5" /> Print Packing Slip PDF
+                </button>
               </div>
             </div>
-            <div className="flex justify-end no-print">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#00c86b] px-4 py-2 text-xs font-semibold text-[#062114]"
-              >
-                <Printer className="h-3.5 w-3.5" /> Print Slip
-              </button>
-            </div>
-          </div>
-        )}
+          )
+        })()}
       </Modal>
     </div>
   )
